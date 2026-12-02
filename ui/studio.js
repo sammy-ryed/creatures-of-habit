@@ -1,6 +1,7 @@
 import { availableSkins, connect, petImage, visiblePose } from './store.js'
 import { assetURL } from '../assets/url.js'
 import { workshopTools } from './workshop-tools.js'
+import { setupChatSettings } from './chat-settings.js'
 
 const $ = selector => document.querySelector(selector)
 const all = selector => [...document.querySelectorAll(selector)]
@@ -12,6 +13,7 @@ const pageInfo = {
   memory: ['Memory book', 'The people, preferences, and small moments your pet keeps.'],
 }
 const colors = ['#e8ebd8', '#e0ead5', '#eee1d6', '#dbe9e4', '#eee4ce', '#e4deea']
+const messageSources = { local: 'Built-in', groq: 'Groq', ollama: 'Ollama' }
 let snapshot, dispatch, notifyTimer, dialogAction, previousLine, customSource, skinRevision = 0
 const cache = new Map()
 const el = (tag, className, value) => {
@@ -31,6 +33,7 @@ function icon(name) {
   return addIcon(node)
 }
 all('i[data-icon]').forEach(addIcon)
+const drawChatSettings = setupChatSettings()
 function notify(message) {
   const notice = $('#notice')
   notice.textContent = message
@@ -84,6 +87,9 @@ function drawChat(state) {
     }
     const content = el('div', 'message-text')
     content.append(el('span', 'sr-only', (message.role === 'pet' ? state.name : 'You') + ' said '), document.createTextNode(message.text))
+    if (message.role === 'pet' && Object.hasOwn(messageSources, message.source)) {
+      content.append(el('small', 'message-source', messageSources[message.source]))
+    }
     row.append(content)
     fragment.append(row)
   }
@@ -263,8 +269,7 @@ function render(next) {
     row.querySelector('meter').setAttribute('aria-label', row.dataset.stat)
     row.querySelector('output').textContent = value + '%'
   })
-  $('#provider').textContent = ({ ollama: 'Ollama', groq: 'Groq' })[provider.id] || 'Local'
-  $('#provider').title = provider.model || 'Built-in offline replies'
+  drawChatSettings(provider)
   $('#provider-notice').textContent = next.providerNotice || ''
   $('#provider-notice').hidden = !next.providerNotice
   const saveIssue = next.storageError || next.storageNotice

@@ -2,6 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('companion', {
   getSnapshot: () => ipcRenderer.invoke('pet:get'),
+  connectGroq: key => ipcRenderer.invoke('pet:connect-groq', key),
+  disconnectChat: () => ipcRenderer.invoke('pet:disconnect-chat'),
   act: (type, payload = {}) => ipcRenderer.invoke('pet:act', type, payload),
   onSnapshot(callback) {
     const listener = (_event, snapshot) => callback(snapshot);

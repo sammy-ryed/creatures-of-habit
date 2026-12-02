@@ -10,6 +10,8 @@ try {
   for (const phase of ['teach', 'reopen']) {
     const env = { ...process.env, PET_SMOKE_DIRECTORY: directory, PET_SMOKE_PHASE: phase, PET_CHAT_PROVIDER: 'local' };
     delete env.ELECTRON_RUN_AS_NODE;
+    delete env.GROQ_API_KEY;
+    delete env.GROQ_MODEL;
     const result = spawnSync(require('electron'), [path.join(__dirname, 'desktop-fixture.cjs')], {
       env, windowsHide: true, stdio: 'inherit', timeout: 45000
     });

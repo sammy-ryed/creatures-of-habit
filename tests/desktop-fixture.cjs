@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { setTimeout: wait } = require('node:timers/promises');
 const { app, BrowserWindow, screen } = require('electron');
 const { fitPosition, OVERLAY } = require('../desktop/storage.cjs');
+const { mockGroq, testGroq, testPackedWorkshop } = require('./workshop-ui-smoke.cjs');
 
 // A separate profile and hidden native windows keep test pets off the real
 // desktop. Both windows still load the production protocol, preload and UI.
@@ -15,6 +16,7 @@ BrowserWindow.prototype.showInactive = function () {
   this.setOpacity(0);
   return showInactive.call(this);
 };
+const groqRequests = mockGroq();
 require('../desktop/main.cjs');
 
 async function getWindow(page) {
@@ -41,6 +43,7 @@ async function smoke() {
   if (process.env.PET_SMOKE_PHASE === 'reopen') {
     assert.equal(BrowserWindow.getAllWindows().length, 1, 'only the pet opens on subsequent launches');
     const snap = await run(overlay, 'window.companion.getSnapshot()');
+    assert.equal(snap.provider.id, 'local', 'a session key must be forgotten after quitting the application');
     assert.equal(snap.state.visitor, 'Workshop Friend');
     assert.equal(snap.brain.lessons, 1);
     assert.equal(snap.state.stats.feeds, 2);
@@ -123,7 +126,9 @@ async function smoke() {
     const synced = await run(studio, 'window.companion.getSnapshot()');
     assert.equal(synced.state.id, result.state.id);
     assert.deepEqual(synced.state.memories, result.state.memories);
+    await testGroq(studio, groqRequests);
   }
+  if (process.env.PET_SMOKE_PHASE === 'reopen') await testPackedWorkshop();
   console.log('Desktop ' + process.env.PET_SMOKE_PHASE + ' passed');
 }
 app.whenReady().then(smoke).then(() => app.quit()).catch(error => {

@@ -59,11 +59,11 @@
             <div class="stat" data-stat="energy"><i data-icon="bolt"></i><span>Energy</span><meter min="0" max="100" value="0"></meter><output></output></div>
           </section>
           <section class="panel chat">
-            <div class="panel-title"><h2><i data-icon="message-circle"></i>Pet chat</h2><span id="provider" class="provider">Local</span></div>
+            <div class="panel-title"><h2><i data-icon="message-circle"></i>Pet chat</h2><button id="provider" class="provider chat-settings" type="button" aria-haspopup="dialog" aria-controls="groq-dialog"><span>Connect Groq</span><i data-icon="chevron-down"></i></button></div>
             <div id="messages" class="messages" role="log" aria-label="Messages" aria-live="polite"></div>
-            <div class="chat-prompts" aria-label="Conversation starters"><button type="button">How are you?</button><button type="button">What do you remember?</button></div>
+            <div class="chat-prompts" aria-label="Conversation starters"><button type="button" id="groq-example" hidden>Invent a moon snack.</button><button type="button" id="status-example">How are you?</button><button type="button">What do you remember?</button></div>
             <form id="chat-form" class="chat-form"><label class="sr-only" for="chat-input">Message your pet</label><input id="chat-input" name="message" maxlength="600" autocomplete="off" placeholder="Say something to Miso…" required><button class="send" type="submit" aria-label="Send message"><i data-icon="send"></i></button></form>
-            <p id="provider-notice" class="provider-notice" hidden></p>
+            <p id="provider-notice" class="provider-notice" role="status" hidden></p>
           </section>
         </aside>
       </div>
@@ -111,6 +111,26 @@
     </section>
     <footer><div class="footer-brand"><i data-icon="paw"></i>Creatures of Habit</div><span id="footer-note">Desktop pet studio</span></footer>
   </main>
+  <dialog id="groq-dialog" aria-labelledby="groq-title">
+    <div class="panel-title"><h2 id="groq-title">Groq chat</h2><button type="button" id="groq-close" class="icon-button" aria-label="Close Groq settings"><i data-icon="x"></i></button></div>
+    <p id="groq-status"></p>
+    <div id="groq-browser-help" hidden><p>To use Groq, open a terminal in your copy of the workshop repo. With Node.js 22.12 or newer installed, run these commands in order.</p><pre><code>npm ci
+npm start</code></pre><p>In the desktop habitat, choose <strong>Pet chat → Connect Groq</strong> and add your key there.</p></div>
+    <div id="groq-desktop-help" hidden>
+      <p>Your pet sends Groq your open-ended message, its name and its mood. Your tasks, memories and care commands run locally.</p>
+      <div id="groq-controls"></div>
+      <p id="groq-feedback" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+  <template id="groq-controls-template">
+    <form id="groq-form" autocomplete="off">
+      <div class="groq-key-label"><label for="groq-key" class="field-label">Your Groq API key</label><a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Get a key ↗</a></div>
+      <input type="password" id="groq-key" placeholder="Paste your key" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="512" required aria-describedby="groq-key-help">
+      <small id="groq-key-help" class="field-hint">The key stays in this app session. Connecting sends a short test prompt to Groq.</small>
+      <div class="dialog-actions"><button class="primary-button" type="submit" id="groq-connect">Test and connect</button></div>
+    </form>
+    <div id="groq-connected-actions" class="dialog-actions" hidden><button type="button" id="groq-disconnect" class="secondary-button">Disconnect</button><button type="button" id="groq-test" class="primary-button">Test connection</button></div>
+  </template>
   <dialog id="habit-dialog" aria-labelledby="habit-dialog-title"><form id="habit-form">
     <div class="panel-title"><h2 id="habit-dialog-title">Teach a habit</h2><button type="button" data-close="habit-dialog" aria-label="Close habit editor" class="icon-button"><i data-icon="x"></i></button></div>
     <label class="field-label" for="habit-name">Habit name</label><input id="habit-name" placeholder="The third boop" required maxlength="42">

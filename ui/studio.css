@@ -106,6 +106,11 @@ h2{font:750 23px/1.15 var(--display);letter-spacing:-.045em}
 .panel-title h2,.section-intro h2{display:flex;align-items:center;gap:8px}
 .panel-title h2 i{width:19px;height:19px;color:#465d43}
 .provider{border:1px solid #d4dcc6;background:#edf1e1;padding:3px 7px;border-radius:5px;white-space:nowrap}
+.chat-settings{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:4px 8px;color:var(--forest);font-family:var(--body);font-size:12px;font-weight:650}
+.chat-settings:hover{background:#e1eaca;border-color:#afbf9e}
+.chat-settings i[data-icon]{width:12px;height:12px}
+.chat .panel-title{flex-wrap:wrap;gap:6px}
+.message-source{display:block;margin-top:3px;color:#53634e;font:10px/1.4 var(--mono)}
 .messages{height:126px;overflow:auto;overscroll-behavior:contain;margin:13px -3px 12px;padding:4px 4px 5px;scrollbar-width:thin;scrollbar-color:#bdc5ac transparent}
 .message{display:flex;align-items:flex-end;gap:7px;margin-top:8px}
 .message:first-child{margin-top:0}
@@ -186,6 +191,13 @@ dialog{color:var(--ink);background:var(--surface);border:1px solid #849778;borde
 dialog::backdrop{background:#26362566}
 dialog p{font-size:14px;color:var(--quiet);margin-top:10px}
 dialog input{width:100%}
+#groq-dialog{max-height:88dvh;overflow:auto}
+#groq-status{margin-top:16px;padding:8px 11px;border-radius:7px;background:#edf1e1;color:var(--forest);font-size:13px;overflow-wrap:anywhere}
+#groq-browser-help pre{background:#f4f4e8;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:13px/1.6 var(--mono)}
+.groq-key-label{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.groq-key-label a{font-size:12px;color:var(--forest)}
+#groq-feedback{font-size:13px}
+#groq-feedback:empty{display:none}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#324d38;color:#fffaf0;padding:9px 15px;border-radius:9px;z-index:4;max-width:88vw;font-size:13px;box-shadow:0 5px 22px #27342524}
 @keyframes breathe{0%,100%{transform:scale(1)}52%{transform:scale(1.015,.97) translateY(1px)}}

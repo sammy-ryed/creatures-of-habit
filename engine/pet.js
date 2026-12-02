@@ -18,12 +18,16 @@ const MAX_PNG = 3 * 1024 * 1024
 const validPng = s => typeof s === 'string' && s.length <= MAX_PNG && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(s)
 const validValue = v => typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v)
 const cleanValue = v => typeof v === 'string' ? clean(v, 400) : v
+const replySources = ['local', 'groq', 'ollama']
 
 function restore(saved, at) {
   const raw = saved?.version === 1 ? saved : {}
   const history = (list, limit, key) => Array.isArray(list) ? list.slice(-limit)
     .filter(item => clean(item?.text) && clean(item?.[key]))
-    .map(item => ({ [key]: clean(item[key], 60), text: clean(item.text, 1000), at: numeric(item.at, at) })) : []
+    .map(item => ({
+      [key]: clean(item[key], 60), text: clean(item.text, 1000), at: numeric(item.at, at),
+      ...(key === 'role' && item.role === 'pet' && replySources.includes(item.source) ? { source: item.source } : {})
+    })) : []
   const nameWasDefault = raw.name === raw.defaults?.name
   const skinWasDefault = raw.skin === raw.defaults?.skin
   return {
@@ -136,12 +140,12 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
     state.observations = state.observations.filter(o => o.key !== keyOf(key))
     return before !== state.memories.length
   }
-  function say(text, pose = state.pose, type = 'talk') {
+  function say(text, pose = state.pose, type = 'talk', source = 'local') {
     text = clean(text, 1000)
     if (!text) return null
     state.pose = clean(pose, 40) || 'idle'
     state.lastLine = text
-    append(state.messages, { role: 'pet', text, at: now() }, 60)
+    append(state.messages, { role: 'pet', text, at: now(), source }, 60)
     append(state.journal, { type, text, at: now() }, 30)
     return { text, pose: state.pose }
   }
@@ -246,6 +250,11 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
     updateFeelings(state, now())
     if (type === 'chat-fallback') return chatFallback(clean(payload.text, 1000))
     if (type === 'message' || type === 'chat') {
+      // A key pasted into chat should never reach the notebook, a custom
+      // habit, the conversation log or an already-connected model.
+      if (typeof payload.text === 'string' && /gsk_[A-Za-z0-9]{20,}/.test(payload.text)) {
+        return say('That looks like a Groq API key. Open Pet chat → Connect Groq in the desktop habitat and paste it there.', 'idle', 'chat')
+      }
       const text = clean(payload.text, 1000)
       if (!text) return null
       if (payload.recordUser !== false) append(state.messages, { role: 'user', text, at: now() }, 60)
@@ -258,7 +267,7 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
       if (clean(payload.reply)) return say(payload.reply, 'happy', 'chat')
       return payload.deferUnknown ? null : chatFallback(text)
     }
-    if (type === 'reply') return say(payload.text, 'happy', 'chat')
+    if (type === 'reply') return say(payload.text, 'happy', 'chat', replySources.includes(payload.source) ? payload.source : 'local')
     if (['remix-save', 'remix-remove', 'remix-import'].includes(type)) {
       return say(changeRemix(state.remix, type, payload), 'happy', type)
     }

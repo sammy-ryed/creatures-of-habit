@@ -25,6 +25,14 @@ npm start
 
 The first launch opens the care studio and a floating pet above the bottom-right corner of your usable screen. Drag the creature to move it. A tap gets a reaction. Double-click the pet or click its speech bubble to open the studio. Its tray menu lets you feed it, bring it back to the corner, or quit. Close the studio to leave the pet on your desktop. After changing the code, right-click the pet and choose **Restart after edits**. When upgrading from the first release, choose **Quit Creatures of Habit**, then run `npm start`. Desktop and browser pets keep separate local saves.
 
+### Chat with Groq
+
+1. Create your own key in the [Groq console](https://console.groq.com/keys).
+2. In the **desktop** habitat, open **Pet chat → Connect Groq**, enter the key in the masked field, and choose **Test and connect**. The pet tests it with a short request. The key lasts until you disconnect or quit the app.
+3. Ask **“Invent a name for a bakery run by frogs.”** Look for **Groq** on the reply. Then try **“My favorite snack is dosa”** to teach the pet something it remembers locally.
+
+Groq offers a rate-limited free plan. It uses your own Groq account, independently of your workshop Codex credits. The browser playground and the desktop's built-in voice both work offline. [Groq free-plan limits](https://console.groq.com/docs/rate-limits) · [Chat setup and troubleshooting](desktop/CHAT.md)
+
 ### Things to try before the swap
 
 | In the studio | Try this |
@@ -57,7 +65,7 @@ Computing a reaction, training, drawing the pet, remembering a visitor and chatt
 
 If you want a working habit to edit by hand, pick the [stretch coach](pet/recipes/stretch-coach.js) or [snack toll](pet/recipes/snack-toll.js). Each recipe opens with the line that switches it on.
 
-For open-ended replies, connect an optional **local Ollama model** or your own **Groq API key** to the desktop version. Groq usage follows the limits on your Groq account. The built-in pet works offline and needs neither. [Optional chat setup](desktop/CHAT.md)
+For open-ended replies on your own laptop, the desktop pet also supports Ollama. [Local model setup](desktop/CHAT.md#ollama-on-your-own-laptop)
 
 ## Workshop host
 

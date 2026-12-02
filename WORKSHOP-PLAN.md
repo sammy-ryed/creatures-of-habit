@@ -8,6 +8,7 @@ Thursday, 3 December 2026 · 4:45–6:30 PM IST. Everyone gets the same desktop 
 - Bring an extracted copy of the repo and its `workshop.html`. That file runs offline in a modern browser by double-clicking. The live source studio, `npm run studio`, needs only Node and is particularly convenient while editing. Start with whichever entry point already works on an attendee’s machine.
 - In a clean copy, open Codex, type **start**, and try the remix on the smaller model actually available to an attendee. Record the account balance before and after the edit and one correction. A useful rehearsal target is $10, leaving half of the $20 available for further iterations. The pet’s local runtime uses zero tokens.
 - Verify that a tap gets a reaction, that dragging moves the desktop pet above the taskbar, and that the save survives a restart. A Windows desktop smoke check is included. Try the browser path first on a platform you haven’t tested.
+- For the Groq demo, have each participant create their own key, open **Pet chat → Connect Groq** in the desktop habitat, and enter it there. Ask “Invent a name for a bakery run by frogs” and check for **Groq** on the reply. Before swapping laptops, participants can disconnect to stop using their account. The built-in chat, memory and tasks continue to work. [Create a key](https://console.groq.com/keys) · [Setup and troubleshooting](desktop/CHAT.md)
 
 ## A one-minute mystery pet
 
