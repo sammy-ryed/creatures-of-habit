@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf8ef">
+  <title>Pet habitat · Creatures of Habit</title>
+  <link rel="icon" href="./mark.png">
+  <link rel="stylesheet" href="./studio.css">
+  <script type="module" src="./studio.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to pet studio</a>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="#habitat" aria-label="Creatures of Habit, habitat"><img src="./mark.png" alt="" width="41" height="41"><span>Creatures of Habit<span class="brand-period">.</span></span></a>
+      <nav class="tabs" aria-label="Studio">
+        <a href="#habitat" data-page="habitat"><i data-icon="home"></i><span>Habitat</span></a>
+        <a href="#wardrobe" data-page="wardrobe"><i data-icon="palette"></i><span>Wardrobe</span></a>
+        <a href="#brain" data-page="brain"><i data-icon="brain"></i><span>Brain lab</span></a>
+        <a href="#memory" data-page="memory"><i data-icon="book-2"></i><span>Memories</span></a>
+      </nav>
+      <div class="save-status" id="save-status"><span class="status-dot"></span><span>Saved locally</span></div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="page-heading">
+      <div><h1 id="page-title">Pet habitat</h1><p id="page-subtitle">Tap your companion or choose a care action.</p></div>
+      <button class="visitor-button" id="visitor-btn"><i data-icon="user-circle"></i><span id="visitor-label">Visitor</span><i data-icon="chevron-down" class="small"></i></button>
+    </div>
+    <section class="page" id="habitat" aria-labelledby="page-title">
+      <div class="habitat-layout">
+        <div class="home-column">
+          <section class="meadow-card" aria-label="Pet habitat">
+            <div class="frame-head"><span class="window-dots" aria-hidden="true"><b></b><b></b><b></b></span><span>meadow.room</span><i data-icon="sun" aria-hidden="true"></i></div>
+            <div class="meadow" id="meadow">
+              <div class="field-shadow"></div>
+              <button class="field-pet" id="field-pet" title="Pet your creature" aria-label="Pet your creature"><img id="hero-sprite" alt=""></button>
+              <div class="thought" id="thought"></div>
+            </div>
+            <div class="actions-band">
+              <h2>Care for <span data-pet-name>Miso</span></h2>
+              <div class="care-actions">
+                <button data-care="feed"><img src="./art/snack.png" alt=""><span>Feed</span></button>
+                <button data-care="play"><img src="./art/ball.png" alt=""><span>Play</span></button>
+                <button data-care="nap"><img src="./art/moon.png" alt=""><span>Nap</span></button>
+              </div>
+              <div class="extra-actions" id="extra-actions"></div>
+            </div>
+          </section>
+        </div>
+        <aside class="side-column" aria-label="Pet status and chat">
+          <section class="panel vitals">
+            <div class="pet-heading"><div class="portrait"><img id="portrait" alt=""></div><div class="identity"><span class="tiny">Your companion</span><h2 data-pet-name>Miso</h2></div><button class="icon-button rename" id="rename-btn" aria-label="Rename pet" title="Rename pet"><i data-icon="pencil"></i></button></div>
+            <div class="stat" data-stat="fullness"><i data-icon="fish"></i><span>Fullness</span><meter min="0" max="100" value="0"></meter><output></output></div>
+            <div class="stat" data-stat="joy"><i data-icon="heart"></i><span>Joy</span><meter min="0" max="100" value="0"></meter><output></output></div>
+            <div class="stat" data-stat="energy"><i data-icon="bolt"></i><span>Energy</span><meter min="0" max="100" value="0"></meter><output></output></div>
+          </section>
+          <section class="panel chat">
+            <div class="panel-title"><h2><i data-icon="message-circle"></i>Pet chat</h2><span id="provider" class="provider">Local</span></div>
+            <div id="messages" class="messages" role="log" aria-label="Messages" aria-live="polite"></div>
+            <div class="chat-prompts" aria-label="Conversation starters"><button type="button">How are you?</button><button type="button">What do you remember?</button></div>
+            <form id="chat-form" class="chat-form"><label class="sr-only" for="chat-input">Message your pet</label><input id="chat-input" name="message" maxlength="600" autocomplete="off" placeholder="Say something to Miso…" required><button class="send" type="submit" aria-label="Send message"><i data-icon="send"></i></button></form>
+            <p id="provider-notice" class="provider-notice" hidden></p>
+          </section>
+        </aside>
+      </div>
+    </section>
+    <section class="page" id="wardrobe" aria-labelledby="page-title" hidden>
+      <div class="section-intro"><h2>Choose a look</h2><label class="secondary-button import"><i data-icon="upload"></i>Import PNG<input type="file" id="import-skin" accept="image/png"></label></div>
+      <div id="skin-grid" class="skin-grid"></div>
+      <details class="resource-box"><summary>Find more free sprites<i data-icon="chevron-down"></i></summary><p>Choose a transparent PNG to import. These artists offer free CC0 packs.</p><div class="source-links"><a href="https://luizmelo.itch.io/pet-cat-pack" target="_blank" rel="noreferrer">LuizMelo’s cats ↗</a><a href="https://kenney.nl/assets/animal-pack" target="_blank" rel="noreferrer">Kenney’s animals ↗</a><a href="https://spritecanvas.com/free-sprite-sheets/slime/" target="_blank" rel="noreferrer">SpriteCanvas slime ↗</a></div></details>
+    </section>
+    <section class="page" id="brain" aria-labelledby="page-title" hidden>
+      <div class="lab-grid"><section class="panel lab-actions"><div class="section-intro"><h2>Training session</h2><i data-icon="brain"></i></div><p>Let your pet pick a reaction, or rehearse one. Give feedback to shape what it does next.</p>
+        <label class="field-label" for="train-choice">Practice a reaction</label><select id="train-choice"></select><button id="train-btn" class="primary-button"><i data-icon="player-play"></i>Try reaction</button>
+        <div class="training-preview"><img id="training-sprite" alt=""><div><strong id="train-last">Ready to train</strong><p id="train-line"></p></div></div>
+        <div class="feedback"><button id="praise"><i data-icon="thumb-up"></i>Praise</button><button id="discourage"><i data-icon="thumb-down"></i>Discourage</button></div>
+      </section><section class="panel"><div class="panel-title"><h2>Reaction odds</h2><span class="provider" id="lessons">0 lessons</span></div><div id="odds" class="odds"></div><figure class="synapses"><canvas id="synapses" width="500" height="150" role="img" aria-label="Strongest learned connections between the four neuron layers"></canvas><figcaption>Strongest connections in the current network</figcaption></figure><p id="brain-metrics" class="footnote"></p><button class="text-action" id="reset-brain">Reset learning</button></section></div>
+    </section>
+    <section class="page" id="memory" aria-labelledby="page-title" hidden>
+      <div class="memory-grid"><section class="panel"><div class="panel-title"><h2><i data-icon="book-2"></i>Remembered facts</h2><span id="fact-count" class="provider"></span></div><form class="memory-form" id="memory-form"><label class="sr-only" for="memory-input">Fact to remember</label><input id="memory-input" placeholder="Something worth remembering…" required maxlength="180"><button class="icon-button" aria-label="Save memory" title="Save memory"><i data-icon="plus"></i></button></form><div id="facts"></div></section><section class="panel"><div class="panel-title"><h2><i data-icon="clock"></i>Recent moments</h2></div><div id="journal"></div></section></div>
+    </section>
+    <footer><div class="footer-brand"><i data-icon="paw"></i>Creatures of Habit</div><span id="footer-note">Desktop pet studio</span></footer>
+  </main>
+  <dialog id="simple-dialog"><form id="dialog-form"><div class="panel-title"><h2 id="dialog-title"></h2><button type="button" class="icon-button" id="close-dialog" aria-label="Close dialog"><i data-icon="x"></i></button></div><p id="dialog-description"></p><label for="dialog-input" id="dialog-label" class="field-label"></label><input id="dialog-input" maxlength="40"><div class="dialog-actions"><button type="button" class="secondary-button" id="cancel-dialog">Cancel</button><button type="submit" id="confirm-dialog" class="primary-button">Save</button></div></form></dialog>
+  <div id="notice" role="status" class="notice" hidden></div>
+</body>
+</html>

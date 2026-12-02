@@ -1,0 +1,23 @@
+{
+  "name": "creatures-of-habit",
+  "version": "1.0.0",
+  "description": "Raise and remix a little desktop creature with persistent memory and a trainable local brain.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "studio": "node scripts/studio.js",
+    "pack:studio": "node scripts/pack-studio.mjs",
+    "test": "node --test \"tests/*.test.*\"",
+    "test:desktop": "node tests/desktop-smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "esbuild": "0.28.2"
+  }
+}
