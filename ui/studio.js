@@ -1,10 +1,12 @@
-import { availableSkins, connect, petImage } from './store.js'
+import { availableSkins, connect, petImage, visiblePose } from './store.js'
 import { assetURL } from '../assets/url.js'
+import { workshopTools } from './workshop-tools.js'
 
 const $ = selector => document.querySelector(selector)
 const all = selector => [...document.querySelectorAll(selector)]
 const pageInfo = {
   habitat: ['Pet habitat', 'Tap your companion or choose a care action.'],
+  tasks: ['Task notebook', 'Give your pet something to remember, repeat, or check off with you.'],
   wardrobe: ['Wardrobe', 'A new look for the same little creature. Every memory comes along.'],
   brain: ['Brain lab', 'Teach your companion which reactions you love.'],
   memory: ['Memory book', 'The people, preferences, and small moments your pet keeps.'],
@@ -37,9 +39,9 @@ function notify(message) {
   notifyTimer = setTimeout(() => { notice.hidden = true }, 4500)
 }
 async function act(type, payload = {}) {
-  if (!dispatch) return
-  try { await dispatch(type, payload) }
-  catch { notify('That action could not be saved. Please try again.') }
+  if (!dispatch) return false
+  try { await dispatch(type, payload); return true }
+  catch (error) { notify(error.message?.split('Error: ').at(-1) || 'That action could not be saved. Please try again.'); return false }
 }
 function drawWhenChanged(key, value, draw) {
   const version = JSON.stringify(value)
@@ -142,6 +144,10 @@ function drawBrain(state, brain) {
   $('#praise').disabled = !brain.canRate
   $('#discourage').disabled = !brain.canRate
   $('#brain-metrics').textContent = brain.units.join(' → ') + ' neurons · ' + brain.parameters.toLocaleString() + ' learned weights and biases'
+  $('#brain-context').textContent = brain.context || ''
+  const history = [brain.lastLesson, brain.lastCareLesson].filter(Boolean)
+  if (brain.careLessons) history.push(brain.careLessons + (brain.careLessons === 1 ? ' lesson from care.' : ' lessons from care.'))
+  $('#brain-lesson').textContent = history.join(' ')
   const rows = brain.actions.map(a => {
     const row = el('div', 'odd')
     const track = el('span', 'odd-track')
@@ -152,7 +158,7 @@ function drawBrain(state, brain) {
     return row
   })
   $('#odds').replaceChildren(...rows)
-  drawWhenChanged('synapses', [brain.lessons, brain.lastAction], () => drawNetwork(state.brain.layers, brain))
+  drawWhenChanged('synapses', [brain.lessons, brain.careLessons, brain.lastAction], () => drawNetwork(state.brain.layers, brain))
 }
 function drawNetwork(layers, brain) {
   const canvas = $('#synapses')
@@ -185,19 +191,38 @@ function drawMemories(state) {
   const facts = $('#facts'), journal = $('#journal')
   facts.replaceChildren()
   journal.replaceChildren()
-  $('#fact-count').textContent = state.memories.length + (state.memories.length === 1 ? ' fact' : ' facts')
-  if (!state.memories.length) facts.append(el('p', 'empty', 'Try telling your pet “remember that I like rainy days.”'))
-  for (const memory of [...state.memories].reverse()) {
+  const owner = value => value.trim().normalize('NFKC').toLowerCase().replace(/\s+/g, ' ')
+  const visible = state.memories.filter(memory => !memory.visitor || owner(memory.visitor) === owner(state.visitor))
+  $('#fact-count').textContent = visible.length + (visible.length === 1 ? ' fact' : ' facts')
+  if (!visible.length) facts.append(el('p', 'empty', 'Tell your companion something you like, or spend time together and see what it notices.'))
+  for (const memory of [...visible].reverse()) {
     const row = el('div', 'memory-row fact')
     const text = el('div')
-    if (memory.key.startsWith('note: ')) text.textContent = memory.value
-    else text.append(el('strong', '', memory.key), el('span', '', ' · ' + memory.value))
+    const subject = memory.key.split(' · ').at(-1)
+    const labels = { like:'Likes', dislike:'Dislikes', project:'Working on', routine:'Routine' }
+    if (memory.key.startsWith('note: ') || memory.source === 'observation') text.textContent = memory.value
+    else {
+      const label = labels[memory.kind] || subject[0].toUpperCase() + subject.slice(1)
+      text.append(el('strong', '', label), el('span', '', ' · ' + memory.value))
+    }
+    if (memory.source) {
+      const why = { observation: 'Noticed through care', conversation: 'Heard in chat', manual: 'Written down' }[memory.source] || 'Remembered'
+      text.append(el('small', '', why + (memory.evidence > 1 ? ' · ' + memory.evidence + ' times' : '')))
+    }
+    const controls = el('div', 'fact-controls')
+    const editButton = el('button', 'icon-button')
+    editButton.append(icon('pencil'))
+    editButton.setAttribute('aria-label', 'Correct ' + memory.key)
+    editButton.title = 'Correct this memory'
+    editButton.addEventListener('click', () => dialog({ title: 'Correct this memory', label: 'What should your pet remember?', value: String(memory.value), maxLength: 400,
+      submit: value => act('edit-memory', { key: memory.key, value }) }))
     const button = el('button', 'icon-button')
     button.append(icon('x'))
     button.title = 'Forget this fact'
     button.setAttribute('aria-label', 'Forget ' + memory.key)
     button.addEventListener('click', () => act('forget', { key: memory.key }))
-    row.append(text, button); facts.append(row)
+    controls.append(editButton, button)
+    row.append(text, controls); facts.append(row)
   }
   if (!state.journal.length) journal.append(el('p', 'empty', 'Feed, play, or talk to your pet to start the journal.'))
   for (const event of [...state.journal].reverse()) {
@@ -206,6 +231,7 @@ function drawMemories(state) {
     journal.append(row)
   }
 }
+const drawWorkshopTools = workshopTools({ $, el, icon, act, dialog, notify, drawWhenChanged })
 function render(next) {
   snapshot = next
   const { state, commands = [], brain, provider = {} } = next
@@ -214,8 +240,10 @@ function render(next) {
   setImage($('#portrait'), petImage(state, false))
   setImage($('#training-sprite'), image)
   all('[data-pet-name]').forEach(node => { node.textContent = state.name })
+  $('#feeling-label').textContent = state.feelings?.label || 'Settled'
+  $('#feeling-reason').textContent = state.feelings?.reason || ''
   $('#thought').textContent = state.lastLine.length > 118 ? state.lastLine.slice(0,115) + '…' : state.lastLine
-  $('#field-pet').dataset.pose = state.pose
+  $('#field-pet').dataset.pose = visiblePose(state)
   $('#field-pet').setAttribute('aria-label', 'Pet ' + state.name)
   if (previousLine && previousLine !== state.lastLine) {
     const pet = $('#field-pet')
@@ -239,17 +267,19 @@ function render(next) {
   $('#provider').title = provider.model || 'Built-in offline replies'
   $('#provider-notice').textContent = next.providerNotice || ''
   $('#provider-notice').hidden = !next.providerNotice
-  $('#save-status span:last-child').textContent = next.storageError || 'Saved locally'
-  $('#save-status').classList.toggle('error', Boolean(next.storageError))
+  const saveIssue = next.storageError || next.storageNotice
+  $('#save-status span:last-child').textContent = saveIssue || 'Saved locally'
+  $('#save-status').classList.toggle('error', Boolean(saveIssue))
   $('#chat-input').placeholder = 'Say something to ' + state.name + '…'
   drawWhenChanged('chat', [state.messages, state.lastLine, state.skin, state.name, skinRevision], () => drawChat(state))
   drawWhenChanged('actions', [commands, state.focus], () => drawActions(state, commands))
   drawWhenChanged('skins', [state.skin, state.customSkin?.name, skinRevision], () => drawSkins(state))
   drawWhenChanged('brain', [brain, state.lastLine], () => drawBrain(state, brain))
-  drawWhenChanged('memory', [state.memories, state.journal], () => drawMemories(state))
+  drawWhenChanged('memory', [state.visitor, state.memories, state.journal], () => drawMemories(state))
+  drawWorkshopTools(state)
 }
 
-function dialog({ title, description, label, value = '', confirm = 'Save', submit, type = 'text' }) {
+function dialog({ title, description, label, value = '', confirm = 'Save', submit, type = 'text', maxLength = 48 }) {
   dialogAction = submit
   $('#dialog-title').textContent = title
   $('#dialog-description').textContent = description || ''
@@ -258,6 +288,7 @@ function dialog({ title, description, label, value = '', confirm = 'Save', submi
   input.hidden = !label
   input.required = Boolean(label)
   input.type = type
+  input.maxLength = maxLength
   input.value = value
   input.removeAttribute('min')
   input.removeAttribute('max')

@@ -7,9 +7,18 @@ export function availableSkins(state) {
   return state.customSkin ? [...skins, { id: 'custom', name: state.customSkin.name, src: state.customSkin.src, description: 'Your imported artwork' }] : skins
 }
 
+export function visiblePose(state) {
+  if (state.sleepUntil > Date.now()) return 'sleepy'
+  const recent = state.journal.at(-1)
+  if (state.feelings && (!recent || Date.now() - recent.at > 12000)) {
+    return { Wary:'annoyed', Lonely:'sleepy', Sleepy:'sleepy', Playful:'excited', Affectionate:'excited' }[state.feelings.label] || 'idle'
+  }
+  return { happy:'excited', sleeping:'sleepy', nap:'sleepy', sulk:'annoyed', wave:'excited' }[state.pose] || state.pose
+}
+
 export function petImage(state, showPose = true) {
   const skin = availableSkins(state).find(item => item.id === state.skin) || skins[0]
-  const pose = { happy: 'excited', sleeping: 'sleepy', nap: 'sleepy', sulk: 'annoyed', wave: 'excited' }[state.pose] || state.pose
+  const pose = visiblePose(state)
   return (showPose && skin.poses?.[pose]) || skin.src
 }
 

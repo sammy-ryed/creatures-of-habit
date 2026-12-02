@@ -1,12 +1,13 @@
 const assert = require('node:assert/strict');
 const { setTimeout: wait } = require('node:timers/promises');
 const { app, BrowserWindow, screen } = require('electron');
-const { fitPosition } = require('../desktop/storage.cjs');
+const { fitPosition, OVERLAY } = require('../desktop/storage.cjs');
 
 // A separate profile and hidden native windows keep test pets off the real
 // desktop. Both windows still load the production protocol, preload and UI.
 if (!process.env.PET_SMOKE_DIRECTORY) throw new Error('Run desktop-smoke.cjs');
 app.setPath('userData', process.env.PET_SMOKE_DIRECTORY);
+if (process.env.PET_SMOKE_SCALE) app.commandLine.appendSwitch('force-device-scale-factor', process.env.PET_SMOKE_SCALE);
 for (const method of ['show', 'focus']) BrowserWindow.prototype[method] = function () {};
 const showInactive = BrowserWindow.prototype.showInactive;
 BrowserWindow.prototype.showInactive = function () {
@@ -56,15 +57,60 @@ async function smoke() {
   if (process.env.PET_SMOKE_PHASE === 'teach') {
     await run(studio, 'location.hash = "brain"');
     const getCursor = screen.getCursorScreenPoint;
+    const getPetSize = () => run(overlay, `(() => {
+      const pet = document.querySelector('#sprite').getBoundingClientRect();
+      return [Math.round(pet.width), Math.round(pet.height)];
+    })()`);
+    await wait(550); // Let the initial greeting animation finish.
+    const originalPet = await getPetSize();
+    const originPoint = await run(overlay, `(() => {
+      const r = document.querySelector('#pet').getBoundingClientRect();
+      return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
+    })()`);
+    const initialTaps = (await run(overlay, 'window.companion.getSnapshot()')).state.stats.taps;
+    const input = overlay.webContents.debugger;
+    input.attach('1.3');
+    async function mouse(type, x, y) {
+      await input.sendCommand('Input.dispatchMouseEvent', {
+        type, x, y, button: type === 'mouseMoved' ? 'none' : 'left',
+        buttons: type === 'mouseReleased' ? 0 : 1, clickCount: type === 'mouseMoved' ? 0 : 1
+      });
+      // The pointer handlers send desktop move messages before this snapshot.
+      await run(overlay, 'window.companion.getSnapshot()');
+    }
     try {
-      screen.getCursorScreenPoint = () => ({ x: 200, y: 200 });
-      await run(overlay, 'window.companion.setInteractive(true); window.companion.dragStart(); window.companion.getSnapshot()');
-      screen.getCursorScreenPoint = () => ({ x: 165, y: 175 });
-      await run(overlay, 'window.companion.dragMove(); window.companion.dragEnd(); window.companion.getSnapshot()');
+      let cursor = { x: 200, y: 200 };
+      screen.getCursorScreenPoint = () => cursor;
+      // Each offset is in screen DIPs. Repeating the same offset exercises a
+      // held pointer, and odd offsets trigger fractional-DPI rounding.
+      for (const offsets of [
+        [[-8, -6], ...Array.from({ length: 24 }, (_, i) => [-3 - i % 7, -1 - i % 3]), [-9, -7], [-9, -7], [-14, -9]],
+        [[-11, -8], [-21, -16]]
+      ]) {
+        const origin = cursor;
+        await mouse('mousePressed', originPoint.x, originPoint.y);
+        let previous = [0, 0];
+        for (const [dx, dy] of offsets) {
+          cursor = { x: origin.x + dx, y: origin.y + dy };
+          await mouse('mouseMoved', originPoint.x + dx - previous[0], originPoint.y + dy - previous[1]);
+          previous = [dx, dy];
+          await wait(60);
+          // Electron reports enclosing DIP rectangles, so a native edge can
+          // round out by one unit. It must never accumulate between moves.
+          const [w, h] = overlay.getSize();
+          assert.ok(Math.abs(w - OVERLAY.width) <= 1 && Math.abs(h - OVERLAY.height) <= 1,
+            `native overlay grew beyond the DPI rounding allowance: ${w} × ${h}`);
+          assert.deepEqual(await getPetSize(), originalPet, 'the visible sprite must keep its dimensions while held');
+        }
+        await mouse('mouseReleased', originPoint.x, originPoint.y);
+      }
       assert.deepEqual(overlay.getPosition(), [moved.x, moved.y]);
-      await run(overlay, 'window.companion.setInteractive(false); window.companion.getSnapshot()');
+      await wait(300);
+      assert.equal((await run(overlay, 'window.companion.getSnapshot()')).state.stats.taps, initialTaps,
+        'holding and dragging must not register as petting');
     } finally {
       screen.getCursorScreenPoint = getCursor;
+      input.detach();
     }
     await run(studio, 'window.companion.act("visitor", {name:"Workshop Friend"})');
     await run(overlay, 'window.companion.act("chat", {text:"remember that oat biscuits"})');

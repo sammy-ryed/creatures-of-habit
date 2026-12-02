@@ -9,7 +9,7 @@ When the first message is **start** (any capitalization), begin the conversation
 > Let’s make your little creature. A messy one-line answer is perfect.
 >
 > 1. What’s their name and look? Pick Miso the calico, Clover the frog, Sesame the charcoal cat, Puddle the slime, Bun the rabbit, Bao the panda, Pebble the penguin, or your own PNG.
-> 2. Finish this sentence: “When ___ happens, my pet remembers ___ and does ___.” A reminder, a running joke, and a petty grudge all count.
+> 2. Finish this sentence: “When ___ happens, my pet remembers ___ and does ___.” What job should it help with? A stretch break, a recurring to-do or a petty grudge all count.
 > 3. Give me one exact thing they should text back, and what should bring it out. What reaction should they learn to do more often when you praise them?
 >
 > “Surprise me” works too. I’ll give you a starting idea.
@@ -27,6 +27,20 @@ For a fast start, `pet/recipes/stretch-coach.js` and `pet/recipes/snack-toll.js`
 5. Report the changed habit, the test result, and a 30-second way to show it. Give the builder a one-line hint for their swap partner that keeps the secret. Let them try it before starting a second feature.
 
 ## Pet extension contract
+
+For common requests, start in the matching participant file. The full list is here so smaller models can make a focused edit.
+
+| Builder wants | Where to make the change |
+| --- | --- |
+| A new name, look, voice, or starting preference | `pet/profile.js` |
+| A shy, energetic, sensitive or quiet creature | `pet/temperament.js`, or Wardrobe → Personality for the pet on this laptop |
+| A reaction after a phrase, on a particular tap, or when a task finishes | Brain lab → Teach a habit, then export the rules to `pet/remix.js` to share through the fork. Copied rules contain only the habit definitions. |
+| Reusable task cards with their own starting words, timing and dialogue | Add an entry to `pet/tasks.js`. Existing cards demonstrate delays and recurrence. |
+| A new combination or conditional action | `pet/habits.js`. Use `pet.feelings.label` or `pet.feelings.trust`, and schedule a job with `pet.addTask('Stretch', {delaySeconds:10})`. It returns a task on success. |
+
+Bare chat like “I love painting” already creates an editable visitor-specific memory. “What have you noticed about me?” returns observed routines. “Add task water the fern in 5 minutes”, “my tasks”, and “finish water the fern” use the notebook. Use a built-in feature directly when it covers the request.
+
+No-code rules count each visitor independently. The most recently saved matching rule wins when several are due at once. Rules can speak, show an expression, start a timer or add a task. Additional code hooks include `task-added`, `task-due`, `task-completed` and `task-removed` with `event.task`. Scripted hooks can branch on past facts, the visitor and the simulated mood.
 
 The default export in `pet/profile.js` controls the name, starting skin, canned phrases and starting brain preferences. Skin IDs are `miso`, `clover`, `sesame`, `puddle`, `kenney-rabbit`, `kenney-panda` and `kenney-penguin`. Edit `brain.startingBias` to give a new pet an initial tendency. Existing trained pets keep their learned weights. The Brain lab offers a separate learning reset.
 

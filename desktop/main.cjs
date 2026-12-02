@@ -52,7 +52,7 @@ async function chat(text) {
   if (handled) return localResult;
   let reply = null;
   try {
-    reply = await provider.reply(text, pet.state.name);
+    reply = await provider.reply(text, { name: pet.state.name, mood: pet.state.feelings?.label });
     providerNotice = null;
   } catch (error) {
     providerNotice = error.message.startsWith('The chat provider') ? error.message
@@ -106,7 +106,7 @@ function openOverlay() {
   const position = fitPosition(placementFile.load(), areas());
   const win = secureWindow({
     title: 'Desktop pet', ...OVERLAY, ...position, frame: false, transparent: true,
-    backgroundColor: '#00000000', resizable: false, maximizable: false, minimizable: false,
+    backgroundColor: '#00000000', resizable: false, thickFrame: false, maximizable: false, minimizable: false,
     fullscreenable: false, hasShadow: false, alwaysOnTop: true, skipTaskbar: true
   });
   overlay = win;
@@ -126,8 +126,14 @@ function openOverlay() {
 function placePet(position) {
   if (!overlay || overlay.isDestroyed()) return;
   const point = fitPosition(position, areas());
-  overlay.setPosition(point.x, point.y);
+  moveOverlay(point.x, point.y);
   placementFile.save(point);
+}
+
+function moveOverlay(x, y) {
+  // setPosition reuses the previous native bounds. On fractionally scaled
+  // Windows displays that repeats a rounded size conversion on every move.
+  overlay.setBounds({ x, y, ...OVERLAY });
 }
 
 function trayMenu() {
@@ -135,7 +141,9 @@ function trayMenu() {
     { label: 'Open care studio', click: openStudio },
     { label: 'Give a snack', click: () => act('feed') },
     { label: 'Return pet to its corner', click: () => placePet(null) },
-    { type: 'separator' }, { label: 'Quit Creatures of Habit', click: () => app.quit() }
+    { type: 'separator' },
+    { label: 'Restart after edits', click: () => { app.relaunch(); app.quit(); } },
+    { label: 'Quit Creatures of Habit', click: () => app.quit() }
   ]);
 }
 
@@ -183,10 +191,13 @@ function setupIpc() {
     if (command === 'interactive' && !drag && process.platform !== 'linux') {
       overlay.setIgnoreMouseEvents(!value, { forward: !value });
     } else if (command === 'drag-start') {
-      drag = { pointer: screen.getCursorScreenPoint(), bounds: overlay.getBounds() };
+      const cursor = screen.getCursorScreenPoint();
+      drag = { origin: cursor, last: cursor, bounds: overlay.getBounds() };
     } else if (command === 'drag-move' && drag) {
       const p = screen.getCursorScreenPoint();
-      overlay.setPosition(drag.bounds.x + p.x - drag.pointer.x, drag.bounds.y + p.y - drag.pointer.y);
+      if (p.x === drag.last.x && p.y === drag.last.y) return;
+      drag.last = p;
+      moveOverlay(drag.bounds.x + p.x - drag.origin.x, drag.bounds.y + p.y - drag.origin.y);
     } else if (command === 'drag-end' && drag) {
       drag = null;
       placePet(overlay.getBounds());

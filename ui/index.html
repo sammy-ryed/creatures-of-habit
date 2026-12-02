@@ -16,6 +16,7 @@
       <a class="brand" href="#habitat" aria-label="Creatures of Habit, habitat"><img src="./mark.png" alt="" width="41" height="41"><span>Creatures of Habit<span class="brand-period">.</span></span></a>
       <nav class="tabs" aria-label="Studio">
         <a href="#habitat" data-page="habitat"><i data-icon="home"></i><span>Habitat</span></a>
+        <a href="#tasks" data-page="tasks"><i data-icon="check"></i><span>Tasks</span></a>
         <a href="#wardrobe" data-page="wardrobe"><i data-icon="palette"></i><span>Wardrobe</span></a>
         <a href="#brain" data-page="brain"><i data-icon="brain"></i><span>Brain lab</span></a>
         <a href="#memory" data-page="memory"><i data-icon="book-2"></i><span>Memories</span></a>
@@ -52,6 +53,7 @@
         <aside class="side-column" aria-label="Pet status and chat">
           <section class="panel vitals">
             <div class="pet-heading"><div class="portrait"><img id="portrait" alt=""></div><div class="identity"><span class="tiny">Your companion</span><h2 data-pet-name>Miso</h2></div><button class="icon-button rename" id="rename-btn" aria-label="Rename pet" title="Rename pet"><i data-icon="pencil"></i></button></div>
+            <div class="mood-strip"><i data-icon="heart"></i><div><strong id="feeling-label">Feeling settled</strong><p id="feeling-reason"></p></div></div>
             <div class="stat" data-stat="fullness"><i data-icon="fish"></i><span>Fullness</span><meter min="0" max="100" value="0"></meter><output></output></div>
             <div class="stat" data-stat="joy"><i data-icon="heart"></i><span>Joy</span><meter min="0" max="100" value="0"></meter><output></output></div>
             <div class="stat" data-stat="energy"><i data-icon="bolt"></i><span>Energy</span><meter min="0" max="100" value="0"></meter><output></output></div>
@@ -66,16 +68,42 @@
         </aside>
       </div>
     </section>
+    <section class="page" id="tasks" aria-labelledby="page-title" hidden>
+      <div class="task-layout">
+        <section class="panel task-list-panel">
+          <div class="panel-title"><h2><i data-icon="check"></i>My tasks</h2><span id="task-count" class="provider"></span></div>
+          <form id="task-form" class="task-form"><label class="field-label" for="task-title">What should your companion keep track of?</label>
+            <div class="entry-row"><input id="task-title" required maxlength="140" placeholder="Stretch every 30 minutes"><button class="primary-button" type="submit">Add task</button></div>
+          </form>
+          <p id="task-feedback" class="section-note" role="status"></p>
+          <div id="task-list"></div>
+          <details id="finished-tasks"><summary>Completed <span id="finished-count"></span></summary><div id="completed-list"></div></details>
+        </section>
+        <aside class="panel"><div class="panel-title"><h2><i data-icon="clock"></i>Routines</h2></div><p class="section-note">Start a preset, or ask in chat for a task in your own words.</p><div id="task-presets"></div><p class="footnote">“Add task water the fern in 10 minutes”<br>“My tasks” · “Finish water the fern”</p></aside>
+      </div>
+    </section>
     <section class="page" id="wardrobe" aria-labelledby="page-title" hidden>
       <div class="section-intro"><h2>Choose a look</h2><label class="secondary-button import"><i data-icon="upload"></i>Import PNG<input type="file" id="import-skin" accept="image/png"></label></div>
       <div id="skin-grid" class="skin-grid"></div>
+      <details class="resource-box temperament" id="personality"><summary>Personality<i data-icon="chevron-down"></i></summary>
+        <form id="temperament-form"><p>Choose how strongly your companion seeks company, gets excited by play, and reacts to feedback.</p>
+          <label>Sociability <input type="range" id="trait-sociability" min="0" max="100"><output for="trait-sociability"></output></label>
+          <label>Playfulness <input type="range" id="trait-playfulness" min="0" max="100"><output for="trait-playfulness"></output></label>
+          <label>Sensitivity <input type="range" id="trait-sensitivity" min="0" max="100"><output for="trait-sensitivity"></output></label>
+          <div class="entry-row"><button class="primary-button">Save personality</button><button type="button" id="reset-temperament" class="text-action">Use fork defaults</button></div>
+        </form>
+      </details>
       <details class="resource-box"><summary>Find more free sprites<i data-icon="chevron-down"></i></summary><p>Choose a transparent PNG to import. These artists offer free CC0 packs.</p><div class="source-links"><a href="https://luizmelo.itch.io/pet-cat-pack" target="_blank" rel="noreferrer">LuizMelo’s cats ↗</a><a href="https://kenney.nl/assets/animal-pack" target="_blank" rel="noreferrer">Kenney’s animals ↗</a><a href="https://spritecanvas.com/free-sprite-sheets/slime/" target="_blank" rel="noreferrer">SpriteCanvas slime ↗</a></div></details>
     </section>
     <section class="page" id="brain" aria-labelledby="page-title" hidden>
+      <section class="panel habit-panel">
+        <div class="panel-title"><div><h2><i data-icon="paw"></i>My habits</h2><p class="section-note">Choose a trigger, a line and what your pet does next.</p></div><button class="primary-button" id="new-habit"><i data-icon="plus"></i>Teach a habit</button></div>
+        <div id="habit-list"></div><button class="text-action" id="share-habits">Share or import habits</button>
+      </section>
       <div class="lab-grid"><section class="panel lab-actions"><div class="section-intro"><h2>Training session</h2><i data-icon="brain"></i></div><p>Let your pet pick a reaction, or rehearse one. Give feedback to shape what it does next.</p>
         <label class="field-label" for="train-choice">Practice a reaction</label><select id="train-choice"></select><button id="train-btn" class="primary-button"><i data-icon="player-play"></i>Try reaction</button>
         <div class="training-preview"><img id="training-sprite" alt=""><div><strong id="train-last">Ready to train</strong><p id="train-line"></p></div></div>
-        <div class="feedback"><button id="praise"><i data-icon="thumb-up"></i>Praise</button><button id="discourage"><i data-icon="thumb-down"></i>Discourage</button></div>
+        <div class="feedback"><button id="praise"><i data-icon="thumb-up"></i>Praise</button><button id="discourage"><i data-icon="thumb-down"></i>Discourage</button></div><p id="brain-context" class="section-note"></p><p id="brain-lesson" class="footnote"></p>
       </section><section class="panel"><div class="panel-title"><h2>Reaction odds</h2><span class="provider" id="lessons">0 lessons</span></div><div id="odds" class="odds"></div><figure class="synapses"><canvas id="synapses" width="500" height="150" role="img" aria-label="Strongest learned connections between the four neuron layers"></canvas><figcaption>Strongest connections in the current network</figcaption></figure><p id="brain-metrics" class="footnote"></p><button class="text-action" id="reset-brain">Reset learning</button></section></div>
     </section>
     <section class="page" id="memory" aria-labelledby="page-title" hidden>
@@ -83,6 +111,23 @@
     </section>
     <footer><div class="footer-brand"><i data-icon="paw"></i>Creatures of Habit</div><span id="footer-note">Desktop pet studio</span></footer>
   </main>
+  <dialog id="habit-dialog" aria-labelledby="habit-dialog-title"><form id="habit-form">
+    <div class="panel-title"><h2 id="habit-dialog-title">Teach a habit</h2><button type="button" data-close="habit-dialog" aria-label="Close habit editor" class="icon-button"><i data-icon="x"></i></button></div>
+    <label class="field-label" for="habit-name">Habit name</label><input id="habit-name" placeholder="The third boop" required maxlength="42">
+    <div class="form-pair"><label>When<select id="habit-trigger"></select></label><label>Every how many times?<input id="habit-every" type="number" min="1" max="100" value="1" required></label></div>
+    <label class="field-label" id="phrase-fields" hidden>Words to listen for<input id="habit-phrase" maxlength="100" placeholder="tea break"></label>
+    <label class="field-label" for="habit-reply">What should your pet say?</label><input id="habit-reply" required maxlength="220" placeholder="Three boops, {visitor}. Pay the snack toll!">
+    <small class="field-hint">Use {visitor}, {pet}, or {count} to personalize the line.</small>
+    <div class="form-pair"><label>Expression<select id="habit-pose"></select></label><label>Then<select id="habit-effect"><option value="none">Just react</option><option value="timer">Start a focus timer</option><option value="task">Add a task</option></select></label></div>
+    <label class="field-label" id="seconds-fields" hidden>Timer length in seconds<input id="habit-seconds" type="number" min="1" max="86400" value="10"></label>
+    <label class="field-label" id="task-fields" hidden>Task to add<input id="habit-task" maxlength="140" placeholder="Stretch in 10 minutes"></label>
+    <p id="habit-error" role="alert" class="form-error" hidden></p>
+    <div class="dialog-actions"><button type="button" data-close="habit-dialog" class="secondary-button">Cancel</button><button class="primary-button" type="submit">Save habit</button></div>
+  </form></dialog>
+  <dialog id="share-dialog" aria-labelledby="share-title"><div class="panel-title"><h2 id="share-title">Share habits</h2><button data-close="share-dialog" aria-label="Close sharing" class="icon-button"><i data-icon="x"></i></button></div>
+    <label for="share-code" class="field-label">Copy your rules or paste a friend's</label><textarea id="share-code" rows="8" spellcheck="false" maxlength="45000"></textarea>
+    <p>Imported rules are added to this pet. A matching rule ID updates the existing habit.</p><p id="share-error" role="alert" class="form-error" hidden></p><div class="dialog-actions"><button data-close="share-dialog" class="secondary-button">Close</button><button id="import-habits" class="primary-button">Import rules</button></div>
+  </dialog>
   <dialog id="simple-dialog"><form id="dialog-form"><div class="panel-title"><h2 id="dialog-title"></h2><button type="button" class="icon-button" id="close-dialog" aria-label="Close dialog"><i data-icon="x"></i></button></div><p id="dialog-description"></p><label for="dialog-input" id="dialog-label" class="field-label"></label><input id="dialog-input" maxlength="40"><div class="dialog-actions"><button type="button" class="secondary-button" id="cancel-dialog">Cancel</button><button type="submit" id="confirm-dialog" class="primary-button">Save</button></div></form></dialog>
   <div id="notice" role="status" class="notice" hidden></div>
 </body>

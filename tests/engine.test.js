@@ -120,7 +120,7 @@ test('training changes all network layers, can be discouraged and persists after
   const beforeDiscourage = probability(reloaded)
   reloaded.act('feedback', { positive: false })
   assert.ok(probability(reloaded) < beforeDiscourage)
-  assert.equal(reloaded.inspectBrain().parameters, 1174)
+  assert.equal(reloaded.inspectBrain().parameters, 1302)
   assert.ok(Math.abs(reloaded.inspectBrain().actions.reduce((s, a) => s + a.probability, 0) - 1) < 1e-10)
 })
 

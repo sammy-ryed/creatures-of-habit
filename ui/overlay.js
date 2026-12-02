@@ -64,7 +64,7 @@ button.addEventListener('keydown', event => {
   if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openStudio() }
 })
 button.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || !hitPet(event.clientX, event.clientY)) return
+  if (pointer || event.button !== 0 || !hitPet(event.clientX, event.clientY)) return
   event.preventDefault()
   button.setPointerCapture(event.pointerId)
   pointer = { id: event.pointerId, x: event.screenX, y: event.screenY, dragged: false }
@@ -91,5 +91,6 @@ function release(event) {
 }
 button.addEventListener('pointerup', release)
 button.addEventListener('pointercancel', release)
+button.addEventListener('lostpointercapture', release)
 window.addEventListener('contextmenu', event => { event.preventDefault(); if (bridge) bridge.showMenu(); else openStudio() })
 dispatch = await connect(render)

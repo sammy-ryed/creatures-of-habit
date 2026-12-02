@@ -30,7 +30,7 @@ You can substitute the exact name of another already-installed local model. The 
 
 ### Groq with your own key
 
-Create a Groq API key and check the limits on your account. Requests use your Groq account independently of workshop Codex credits. The desktop process sends the current chat message, pet name and a short instruction to Groq when a free-text reply is needed. The key stays in the desktop process environment. [Groq console](https://console.groq.com/keys) · [Rate limits](https://console.groq.com/docs/rate-limits)
+Create a Groq API key and check the limits on your account. Requests use your Groq account independently of workshop Codex credits. For an open-ended reply, the desktop process sends the current chat message, the pet's name, its simulated mood label, and a short instruction. Its memory book and task list stay on the laptop. The key stays in the desktop process environment. [Groq console](https://console.groq.com/keys) · [Rate limits](https://console.groq.com/docs/rate-limits)
 
 On Windows, use PowerShell and paste the key at the hidden prompt.
 

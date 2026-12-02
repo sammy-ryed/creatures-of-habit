@@ -13,10 +13,13 @@ function configureChat(env = process.env) {
   return {
     info: { id, model, configured },
     initialNotice: configured ? null : 'Groq needs a key. Your pet is using its built-in replies.',
-    async reply(text, name, fetcher = fetch) {
+    async reply(text, pet, fetcher = fetch) {
       if (id === 'local' || !configured) return null;
+      const name = typeof pet === 'string' ? pet : pet?.name;
+      const moods = ['Content', 'Hungry', 'Sleepy', 'Lonely', 'Wary', 'Playful', 'Affectionate', 'Calm'];
+      const mood = moods.includes(pet?.mood) ? pet.mood.toLowerCase() : 'content';
       const messages = [
-        { role: 'system', content: `You are ${String(name || 'Bean').slice(0, 48)}, a tiny desktop pet. Reply affectionately in one short, playful sentence, in the user's language. You can talk; actions are controlled separately by the pet app.` },
+        { role: 'system', content: `You are ${String(name || 'Bean').slice(0, 48)}, a tiny desktop pet feeling ${mood}. Let that feeling shape your voice. Reply in one short sentence in the visitor's language. The app handles actions and reminders.` },
         { role: 'user', content: String(text).trim().slice(0, 1000) }
       ];
       const headers = { 'Content-Type': 'application/json' };

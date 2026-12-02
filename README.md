@@ -12,7 +12,7 @@ A tiny creature lives above your desktop clock. Feed it, introduce yourself, giv
 
 ## Meet your pet
 
-**Zero-install playground.** [Download the standalone workshop](https://github.com/sammy-ryed/creatures-of-habit/releases/download/workshop-start/workshop.html), or double-click `workshop.html` in your extracted fork. Open it in a modern browser to pick a pet, feed it, chat, and train it offline. Use the same browser and file location to keep using its save. Rebuild the copy in your fork to include your own code changes.
+**Zero-install playground.** [Download the latest standalone workshop](https://github.com/sammy-ryed/creatures-of-habit/releases/latest/download/workshop.html), or double-click `workshop.html` in your extracted fork. Open it in a modern browser to pick a pet, feed it, chat, and train it offline. Use the same browser and file location to keep using its save. Rebuild the copy in your fork to include your own code changes.
 
 **Live browser studio.** With Node.js 22.12 or newer installed, run `npm run studio` from the folder and open the address printed in the terminal. It works straight from the source with no package installation. Refresh the page to try edits. Rebuild the double-click copy after a remix with `npm ci` and `npm run pack:studio`.
 
@@ -23,7 +23,7 @@ npm ci
 npm start
 ```
 
-The first launch opens the care studio and a floating pet above the bottom-right corner of your usable screen. Drag the creature to move it. A tap gets a reaction. Double-click the pet or click its speech bubble to open the studio. Its tray menu lets you feed it, bring it back to the corner, or quit. Close the studio to leave the pet on your desktop. After changing the code, quit the tray pet and run `npm start` again. Desktop and browser pets keep separate local saves.
+The first launch opens the care studio and a floating pet above the bottom-right corner of your usable screen. Drag the creature to move it. A tap gets a reaction. Double-click the pet or click its speech bubble to open the studio. Its tray menu lets you feed it, bring it back to the corner, or quit. Close the studio to leave the pet on your desktop. After changing the code, right-click the pet and choose **Restart after edits**. When upgrading from the first release, choose **Quit Creatures of Habit**, then run `npm start`. Desktop and browser pets keep separate local saves.
 
 ### Things to try before the swap
 
@@ -31,14 +31,25 @@ The first launch opens the care studio and a floating pet above the bottom-right
 | --- | --- |
 | **Habitat** | Feed, play, nap, or click the creature for a reaction. When fullness drops far enough, it asks for a snack. |
 | **Pet chat** | Type “My name is Noor”, then “My favorite snack is dosa”. Reopen the app and ask “What’s my favorite snack?” Change visitor and ask again. |
+| **Automatic memory** | Say “I love painting” or “I’m working on a zine”. Ask “What do I like?” or “What am I working on?” After three similar care interactions, ask “What have you noticed about me?” Check the memory book to see where a fact came from, correct it, or forget it. |
+| **Tasks** | Type “Add task water my fern tomorrow at 4:30 pm” or “Remind me every 30 minutes to stretch”. Mark it complete in the notebook or say “Finish water my fern”. Each visitor has their own list. Due tasks appear in chat and the desktop bubble while the pet runs and are checked again when it reopens. |
 | **Reminders** | Type “Remind me in 10 seconds to stretch” or “Focus 25 minutes”. The pet delivers the reminder in its speech bubble and chat. An overdue reminder arrives on the next tick after you reopen it. |
 | **Wardrobe** | Pick one of seven free skins or import your own transparent PNG. Changing the skin keeps the same pet, memories and brain. [Sprite sources and licenses](ASSETS.md) |
 | **Brain lab** | Choose Nuzzle, try it, then praise it. Watch its odds change. Repeat with a different reaction and discourage it. Each decision accepts one lesson. |
+| **Teach a habit** | In Brain lab, pick “I say a phrase”, enter “tea break”, set the reply, and choose **Add a task** with “Stretch in 10 seconds”. Save and say “tea break” in chat. Change the trigger count to two for a habit that fires every second time per visitor. Share the rules with a friend using **Share or import habits**. |
 | **Memories** | Inspect facts and recent moments, add a memory, or forget one. Try **Offer decaf** and **Offer coffee** as two different visitors. |
 
 ### What the brain learns
 
-Every copy starts with the same neural network. Sixteen inputs describe care needs, recent behavior and context. Two hidden layers of 32 and 16 neurons feed six choices: wave, play, nap, sulk, ask for food or nuzzle. Praise and discouragement update all three sets of weights. The pet saves all 1,174 parameters on the laptop. Scripted promises such as timers still run when due. Facts like “Noor likes dosa” live in the pet’s separate memory so it can recall them exactly.
+Every pet has a simulated mood and a bond with each visitor. Feeding it, leaving it alone, playing, and giving feedback affect how it feels and how it behaves. The Habitat shows a mood and the reason behind it. Tune sociability, playfulness and sensitivity in **Wardrobe → Personality**.
+
+Twenty inputs describe care needs, context, emotional tone, energy of the mood, trust and time alone. Two hidden layers of 32 and 16 neurons feed six reactions. The 1,302-parameter policy combines these learned preferences with drives such as hunger, then samples an action. Praise and discouragement also revisit an earlier training example to help retain previous lessons. It can choose an occasional reaction during quiet time. A save from the first workshop keeps its 1,174 original parameters and its memories when opened in this version.
+
+### Make the creature your own
+
+Its everyday choices also give it feedback. Feed it shortly after it chooses to ask for food, or tap it after it chooses to nuzzle, and it learns a little from the response. Brain lab shows these care lessons separately. Deliberate praise and discouragement have a stronger effect.
+
+Use the habit editor and personality controls for local changes. To give everyone who forks your pet the same defaults, change the small files in [pet/](pet/). Put exported habit rules in [remix.js](pet/remix.js), name and dialogue in [profile.js](pet/profile.js), personality in [temperament.js](pet/temperament.js), and reusable routines in [tasks.js](pet/tasks.js). For behaviors that need code, [habits.js](pet/habits.js) has hooks for chat, care, tasks and timers. The [agent guide](AGENTS.md) shows how to wire them together.
 
 ### The $20 workshop budget
 

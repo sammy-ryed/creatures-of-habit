@@ -6,7 +6,7 @@ button:focus-visible{outline:2px solid #567c4e;outline-offset:2px}
 #bubble{position:absolute;bottom:48%;right:8px;max-width:calc(100% - 14px);max-height:46%;overflow-wrap:anywhere;border:1.5px solid #536345;border-radius:11px;background:#fffbee;box-shadow:0 2px 1px #30403024;padding:7px 10px;font:600 12px/1.3 "DM Sans","Segoe UI",sans-serif;text-align:left;cursor:pointer}
 #bubble::after{content:"";position:absolute;right:31%;bottom:-5px;width:7px;height:7px;transform:rotate(45deg);border-right:1.5px solid #536345;border-bottom:1.5px solid #536345;background:#fffbee}
 #bubble:empty{display:none}
-#pet{position:absolute;bottom:3px;right:10px;width:43%;aspect-ratio:1;cursor:grab;border:0;background:transparent;padding:0;touch-action:none}
+#pet{position:absolute;bottom:3px;right:10px;width:86px;height:86px;cursor:grab;border:0;background:transparent;padding:0;touch-action:none}
 #pet:active{cursor:grabbing}
 #sprite{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none}
 #pet.hello img{animation:hello .5s ease-out}

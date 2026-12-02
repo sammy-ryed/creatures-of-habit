@@ -15,13 +15,15 @@ test('default pet chat and missing keys work without a request', async () => {
 
 test('Ollama sends a bounded prompt to loopback and consumes its chat response', async () => {
   const provider = configureChat({ PET_CHAT_PROVIDER: 'ollama', OLLAMA_MODEL: 'my-pet' });
-  const answer = await provider.reply('Hi!'.repeat(900), 'Miso', async (url, options) => {
+  const answer = await provider.reply('Hi!'.repeat(900), { name: 'Miso', mood: 'Wary', memories: ['private notebook'] }, async (url, options) => {
     assert.equal(url, 'http://127.0.0.1:11434/api/chat');
     assert.equal(options.headers.Authorization, undefined);
     assert.equal(options.redirect, 'error');
     const body = JSON.parse(options.body);
     assert.equal(body.model, 'my-pet');
     assert.equal(body.stream, false);
+    assert.match(body.messages[0].content, /feeling wary/);
+    assert.ok(!options.body.includes('private notebook'));
     assert.equal(body.messages[1].content.length, 1000);
     return Response.json({ message: { content: 'Biscuit?' } });
   });

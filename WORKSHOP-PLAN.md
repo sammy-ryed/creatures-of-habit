@@ -16,7 +16,7 @@ Thursday, 3 December 2026 · 4:45–6:30 PM IST. Everyone gets the same desktop 
 3. Offer regular coffee again as Sam. The pet asks you to drink it first.
 4. Change to a different visitor and offer regular coffee. Ask the room what changed. This also works after closing the app and coming back.
 
-For a second demo, open **Brain lab**. Practice Nuzzle, note its initial probability, and praise it. Watch the percentage change. On a different laptop, discourage the same reaction. Hand-scripted habits, remembered facts and trainable preferences can all coexist.
+For a second demo, say “I love painting” and ask “What do I like?” Then play together and read the pet's mood on Habitat. Open **Brain lab**, practice Nuzzle and praise it to show how its reaction odds change. For a no-code build, use **Teach a habit** to turn “tea time” into a custom line and a “Stretch in 10 seconds” task. The new item appears in **Tasks**, then the pet speaks up when it comes due.
 
 ## Run of show · IST
 

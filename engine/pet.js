@@ -1,6 +1,10 @@
 import profile from '../pet/profile.js'
 import * as projectHabits from '../pet/habits.js'
-import { ACTIONS, choose, features, inspect, learn, restoreBrain } from './brain.js'
+import { ACTIONS, choose, features, inspect, learn, learnFromCare, restoreBrain } from './brain.js'
+import { canActOnItsOwn, cleanTemperament, restoreFeelings, updateFeelings } from './feelings.js'
+import { observeCare, personalIntent, personKey, restoreMemory, restoreObservations, sameVisitor } from './memory.js'
+import { restoreTasks, taskIntent, runTaskAction, nextTaskDue } from './tasks.js'
+import { restoreRemix, changeRemix, runRemix } from './remix.js'
 
 export { ACTIONS }
 const MINUTE = 60_000
@@ -40,7 +44,12 @@ function restore(saved, at) {
     stats: Object.fromEntries(['feeds', 'plays', 'naps', 'sprints', 'taps']
       .map(k => [k, Math.floor(numeric(raw.stats?.[k], 0))])),
     memories: Array.isArray(raw.memories) ? raw.memories.filter(m => keyOf(m?.key) && validValue(m.value))
-      .slice(-80).map(m => ({ key: keyOf(m.key), value: cleanValue(m.value), at: numeric(m.at, at) })) : [],
+      .slice(-80).map(m => ({ key: keyOf(m.key), value: cleanValue(m.value), at: numeric(m.at, at), ...restoreMemory(m) })) : [],
+    observations: restoreObservations(raw.observations),
+    feelings: restoreFeelings(raw.feelings, at),
+    temperament: cleanTemperament(raw.temperament),
+    tasks: restoreTasks(raw.tasks),
+    remix: restoreRemix(raw.remix),
     journal: history(raw.journal, 30, 'type'),
     messages: history(raw.messages, 60, 'role').filter(m => m.role === 'user' || m.role === 'pet'),
     brain: restoreBrain(raw.brain),
@@ -59,8 +68,12 @@ function chatIntent(text, commands) {
   const original = clean(text, 500).replace(/[.!?]+$/g, '')
   const custom = commands.find(command => [command.label, ...(command.when || [])].some(s => keyOf(s) === t))
   if (custom) return { type: custom.id }
-  const favorite = original.match(/^(?:(?:please )?remember (?:that )?)?my favou?rite (.{1,40}?) is (.+)$/i)
-  if (favorite) return { type: 'preference', subject: favorite[1], value: favorite[2] }
+  const task = taskIntent(text)
+  if (task) return task
+  const personal = personalIntent(text)
+  if (personal) return personal
+  const favorite = original.match(/^(?:(?:please )?remember (?:that )?|actually[, ]+)?my favou?rite (.{1,40}?) is (.+)$/i)
+  if (favorite && !text.trim().endsWith('?')) return { type: 'preference', subject: favorite[1], value: favorite[2] }
   const query = original.match(/^what(?: is|['’]s) my favou?rite (.{1,40})$/i)
   if (query) return { type: 'recall-preference', subject: query[1] }
   const reminder = original.match(/^(?:please )?remind me in (\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)\s+to\s+(.+)$/i)
@@ -73,7 +86,7 @@ function chatIntent(text, commands) {
     const m = clean(text, 500).match(re)
     return m ? { type, [field]: clean(m[1]?.replace(/[.!?]+$/g, '')) } : null
   }
-  const parsed = match(/^my name is\s+(.+)/i, 'visitor', 'name') ||
+  const parsed = match(/^(?:my name is|call me)\s+(.+)/i, 'visitor', 'name') ||
     match(/^(?:please\s+)?remember(?: that)?\s+(.+)/i, 'note', 'text') ||
     match(/^forget\s+(.+)/i, 'forget', 'key') ||
     match(/^say\s+(.+)/i, 'echo', 'text')
@@ -96,24 +109,31 @@ function chatIntent(text, commands) {
 
 export function createPet({ saved, now = Date.now, random = Math.random, habits = projectHabits } = {}) {
   const state = restore(saved ? clone(saved) : null, now())
+  updateFeelings(state, now())
   const phrase = k => clean(profile.phrases[k], 1000) || '…'
 
   function append(list, item, limit) {
     list.push(item)
     if (list.length > limit) list.splice(0, list.length - limit)
   }
-  function remember(key, value) {
+  function remember(key, value, details = {}) {
     key = keyOf(key)
     if (!key || !validValue(value)) return
     state.memories = state.memories.filter(fact => fact.key !== key)
-    append(state.memories, { key, value: cleanValue(value), at: now() }, 80)
+    append(state.memories, { key, value: cleanValue(value), at: now(), ...restoreMemory({ key, ...details }) }, 80)
   }
   function recall(key, fallback = undefined) {
     return state.memories.find(f => f.key === keyOf(key))?.value ?? fallback
   }
+  const visibleFact = fact => !fact.visitor || sameVisitor(fact.visitor, state.visitor)
+  const personalDetails = kind => ({ visitor: state.visitor, source: 'conversation', kind })
+  function ownFacts(kind) {
+    return state.memories.filter(fact => sameVisitor(fact.visitor, state.visitor) && (!kind || fact.kind === kind))
+  }
   function forget(key) {
     const before = state.memories.length
     state.memories = state.memories.filter(f => f.key !== keyOf(key))
+    state.observations = state.observations.filter(o => o.key !== keyOf(key))
     return before !== state.memories.length
   }
   function say(text, pose = state.pose, type = 'talk') {
@@ -132,11 +152,15 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
   function habit(type, payload) {
     let line
     let pose = state.pose
-    habits.onEvent({ ...payload, type }, {
+    const event = { ...payload, type }
+    const helpers = {
       name: state.name, visitor: state.visitor, visitorKey: keyOf(state.visitor),
+      feelings: { label: state.feelings.label, valence: state.feelings.valence, arousal: state.feelings.arousal, trust: state.feelings.trust },
       remember, recall, forget, startFocus,
+      addTask: (title, options = {}) => runTaskAction(state, 'task-add', { ...options, title }, now())?.task ?? null,
       say: text => { line = text }, pose: value => { pose = value },
-    })
+    }
+    if (!runRemix(state.remix, event, helpers)) habits.onEvent(event, helpers)
     if (line) return say(line, pose, type)
     state.pose = pose
     return null
@@ -163,9 +187,11 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
       adjust({ fullness: -0.65 * minutes, joy: -0.35 * minutes, energy: 1.5 * sleeping - 0.35 * (minutes - sleeping) })
       state.lastTickAt = at - ((at - state.lastTickAt) % MINUTE)
     }
+    updateFeelings(state, at)
     if (state.focus && at >= state.focus.endsAt) {
       state.focus = null
       state.stats.sprints++
+      updateFeelings(state, at, 'focus-finished')
       remember('completed sprints', state.stats.sprints)
       return habit('focus-finished', { count: state.stats.sprints }) || say(phrase('finish'), 'excited', 'focus-finished')
     }
@@ -174,9 +200,16 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
       const [reminder] = state.reminders.splice(due, 1)
       return habit('reminder-due', { text: reminder.text }) || say('Paw on your shoulder. Time to ' + reminder.text + '!', 'happy', 'reminder-due')
     }
+    const dueTask = nextTaskDue(state, at)
+    if (dueTask) return habit(dueTask.type, { task: dueTask.task }) || say(dueTask.text, dueTask.pose, dueTask.type)
     if (state.sleepUntil && at >= state.sleepUntil) {
       state.sleepUntil = 0
+      updateFeelings(state, at)
       return habit('wake', {}) || say(phrase('wake'), 'idle', 'wake')
+    }
+    if (minutes && profile.brain?.enabled !== false && state.needs.fullness > 35 && canActOnItsOwn(state, at)) {
+      state.feelings.lastImpulse = at
+      return habit('quiet', {}) || brainAction('quiet')
     }
     if (state.needs.fullness <= 35 && !state.sleepUntil && !state.focus &&
         (!state.lastHungerAt || at - state.lastHungerAt >= 30 * MINUTE)) {
@@ -186,15 +219,23 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
     return null
   }
   function brainAction(trigger, actionId) {
-    const action = choose(state.brain, features(state, trigger, now()), random, actionId)
+    const at = now()
+    const naturalContext = trigger === 'tap' || trigger === 'quiet' ? { at, visitor: keyOf(state.visitor) } : null
+    const action = choose(state.brain, features(state, trigger, at), random, actionId, naturalContext)
     if (action.id === 'play') play()
     if (action.id === 'nap') nap()
+    updateFeelings(state, now())
     return say(phrase(action.id), action.pose, 'brain:' + action.id)
   }
   function chatFallback(text) {
-    if (/\b(hi|hello|hey|howdy)\b/i.test(text)) return say('Hi, ' + state.visitor + '! Got room for a tiny friend?', 'happy', 'chat')
+    if (/\b(hi|hello|hey|howdy)\b/i.test(text)) {
+      const project = ownFacts('project').at(-1)
+      const like = ownFacts('like').at(-1)
+      const line = project ? 'How is ' + project.value + ' going?' : like ? 'Find any time for ' + like.value + ' lately?' : 'Got room for a tiny friend?'
+      return say('Hi, ' + state.visitor + '! ' + line, 'happy', 'chat')
+    }
     const lines = [
-      'Tell me one thing to keep. Try “remember that my favorite snack is toast.”',
+      'Tell me something you love. I keep little things like that.',
       'I’m listening with both tiny ears. We could play, or I can keep time while you focus.',
       'That sounds like something we should discuss over snacks.',
     ]
@@ -202,6 +243,7 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
   }
   function act(type, payload = {}) {
     if (type === 'tick') return tick()
+    updateFeelings(state, now())
     if (type === 'chat-fallback') return chatFallback(clean(payload.text, 1000))
     if (type === 'message' || type === 'chat') {
       const text = clean(payload.text, 1000)
@@ -209,19 +251,29 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
       if (payload.recordUser !== false) append(state.messages, { role: 'user', text, at: now() }, 60)
       if (type === 'message') return null
       const scripted = habit('chat', { text })
-      if (scripted) return scripted
+      if (scripted) { updateFeelings(state, now(), 'chat'); return scripted }
       const intent = chatIntent(text, habits.commands)
       if (intent) return act(intent.type, intent)
+      updateFeelings(state, now(), 'chat')
       if (clean(payload.reply)) return say(payload.reply, 'happy', 'chat')
       return payload.deferUnknown ? null : chatFallback(text)
     }
     if (type === 'reply') return say(payload.text, 'happy', 'chat')
+    if (['remix-save', 'remix-remove', 'remix-import'].includes(type)) {
+      return say(changeRemix(state.remix, type, payload), 'happy', type)
+    }
+    const taskResult = runTaskAction(state, type, payload, now())
+    if (taskResult) {
+      updateFeelings(state, now(), taskResult.type)
+      return habit(taskResult.type, { task: taskResult.task }) || say(taskResult.text, taskResult.pose, taskResult.type)
+    }
     // Update care counters before calling participant logic so a custom line can
     // replace an action's response without accidentally disabling the action.
     let line
     let pose = 'idle'
     switch (type) {
       case 'feed':
+        learnFromCare(state.brain, 'feed', keyOf(state.visitor), now())
         state.sleepUntil = 0
         adjust({ fullness: 23, joy: 5 })
         state.stats.feeds++
@@ -237,7 +289,9 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
         state.sleepUntil = 0
         line = phrase('wake'); break
       case 'tap':
+        learnFromCare(state.brain, 'tap', keyOf(state.visitor), now())
         state.stats.taps++
+        updateFeelings(state, now(), 'tap')
         return habit(type, payload) || (profile.brain?.enabled === false
           ? say(phrase('wave'), 'happy', 'tap')
           : brainAction('tap', state.stats.taps === 1 ? 'wave' : undefined))
@@ -245,15 +299,23 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
         return brainAction('train', payload.action)
       case 'feedback': {
         const didLearn = typeof payload.positive === 'boolean' && learn(state.brain, payload.positive)
+        if (didLearn) updateFeelings(state, now(), payload.positive ? 'praise' : 'discourage')
         line = didLearn ? phrase(payload.positive ? 'praised' : 'discouraged') : 'Try one of my reactions first. Then tell me what you thought!'
-        pose = 'happy'; break
+        pose = didLearn && !payload.positive ? 'annoyed' : 'happy'; break
       }
       case 'reset-brain':
         state.brain = restoreBrain(null)
         line = 'Fresh start! What should we practice?'; break
-      case 'visitor':
+      case 'temperament-set':
+        state.temperament = payload.reset ? {} : { ...state.temperament, ...cleanTemperament(payload) }
+        line = 'I’ll grow into those little quirks.'; break
+      case 'visitor': {
         state.visitor = clean(payload.name, 48) || 'Friend'
-        line = 'Hello, ' + state.visitor + '. Pull up a pixel.'; pose = 'happy'; break
+        const prior = ownFacts('like').at(-1)
+        line = 'Hello, ' + state.visitor + (prior ? '. I remember you like ' + prior.value + '.' : '. Pull up a pixel.')
+        updateFeelings(state, now(), 'chat')
+        pose = 'happy'; break
+      }
       case 'visitor-recall':
         line = 'I know you as ' + state.visitor + '.'; break
       case 'preference':
@@ -262,13 +324,61 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
         if (!subject) return null
         const key = keyOf(state.visitor) + ' · favorite ' + subject
         if (type === 'preference') {
-          remember(key, clean(payload.value, 200))
+          remember(key, clean(payload.value, 200), personalDetails('favorite'))
           line = 'Saved for you, ' + state.visitor + '. Favorite ' + subject + ' is ' + recall(key) + '.'
         } else {
           const value = recall(key)
           line = value ? 'Your favorite ' + subject + ' is ' + value + '.' : 'I haven’t learned your favorite ' + subject + ' yet.'
         }
         pose = 'happy'; break
+      }
+      case 'learn-personal': {
+        const value = clean(payload.value, 140)
+        if (!value || !clean(payload.subject)) return null
+        remember(personKey(state.visitor, payload.subject), value, personalDetails(payload.kind))
+        const lines = {
+          like: 'You like ' + value + '. I’ll keep that in mind.',
+          dislike: 'I’ll remember ' + value + ' isn’t your thing.',
+          project: 'You’re working on ' + value + '. Tell me how it goes.',
+          routine: 'So you usually ' + value + '. I’ll remember.',
+        }
+        updateFeelings(state, now(), 'chat')
+        line = lines[payload.kind]; pose = 'happy'; break
+      }
+      case 'learn-detail':
+      case 'recall-detail': {
+        const key = personKey(state.visitor, payload.subject)
+        if (type === 'learn-detail') {
+          remember(key, clean(payload.value, 140), personalDetails('detail'))
+          updateFeelings(state, now(), 'chat')
+        }
+        const value = recall(key)
+        line = value ? clean(payload.prefix, 60) + ' ' + value + '.' : 'I haven’t learned that about you yet.'
+        pose = 'happy'; break
+      }
+      case 'drop-personal': {
+        const subject = ownFacts().find(f => (f.kind === 'like' || f.kind === 'dislike') && keyOf(f.value) === keyOf(payload.value))
+        forget(subject?.key ?? personKey(state.visitor, payload.subject))
+        line = 'Okay. I let that preference go.'; break
+      }
+      case 'recall-personal': {
+        const facts = ownFacts(payload.kind).slice(-4)
+        const values = facts.map(f => String(f.value)).join(', ')
+        const lines = { like: 'You like ', dislike: 'You dislike ', project: 'You’re working on ' }
+        line = !facts.length ? 'I haven’t learned that about you yet.'
+          : payload.kind === 'routine' ? facts.map(f => f.source === 'observation' ? f.value : 'You usually ' + f.value + '.').join(' ')
+          : (lines[payload.kind] || '') + values + '.'
+        break
+      }
+      case 'edit-memory': {
+        const fact = state.memories.find(item => item.key === keyOf(payload.key) && visibleFact(item))
+        if (!fact || !validValue(payload.value) || payload.value === '') { line = 'I couldn’t update that memory.'; break }
+        const taste = fact.key.startsWith(personKey(state.visitor, 'taste ') + ' ') &&
+          (fact.kind === 'like' || fact.kind === 'dislike') && typeof payload.value === 'string'
+        const newKey = taste ? personKey(state.visitor, 'taste ' + payload.value) : fact.key
+        if (newKey !== fact.key) forget(fact.key)
+        remember(newKey, payload.value, { ...fact, confidence: 1, source: 'manual' })
+        line = 'Thanks for the correction. I’ll remember that.'; break
       }
       case 'skin':
         if (!clean(payload.id, 100)) return null
@@ -304,30 +414,38 @@ export function createPet({ saved, now = Date.now, random = Math.random, habits 
       case 'note': {
         const note = clean(payload.text, 400)
         if (!note) return null
-        remember('note: ' + note, note)
+        remember(personKey(state.visitor, 'note: ' + note), note, { visitor: state.visitor, source: 'manual', kind: 'note' })
         line = 'Tucked away in my tiny brain: ' + note; pose = 'happy'; break
       }
       case 'forget': {
         const key = keyOf(payload.key)
         const favorite = key.match(/^my favou?rite (.+?)(?: is .+)?$/)
-        const removed = forget(key) || forget('note: ' + key) ||
-          (favorite && forget(keyOf(state.visitor) + ' · favorite ' + favorite[1]))
+        const personal = personalIntent(key.replace(/^that /, ''))
+        const keys = [key, 'note: ' + key, personKey(state.visitor, 'note: ' + key)]
+        if (favorite) keys.push(personKey(state.visitor, 'favorite ' + favorite[1]))
+        if (personal?.subject) keys.push(personKey(state.visitor, personal.subject))
+        const fact = state.memories.find(f => visibleFact(f) && (keys.includes(f.key) ||
+          (personal?.value && sameVisitor(f.visitor, state.visitor) && personal.kind === f.kind && keyOf(personal.value) === keyOf(f.value))))
+        const removed = fact && forget(fact.key)
         line = removed ? 'Okay. I let that memory go.' : 'I couldn’t find that memory.'
         break
       }
       case 'recall': {
-        const facts = state.memories.slice(-3).reverse().map(m => m.key.startsWith('note: ') ? m.value : m.key + ' = ' + m.value)
+        const facts = state.memories.filter(visibleFact).slice(-3).reverse().map(m =>
+          m.kind === 'note' || m.key.startsWith('note: ') || m.source === 'observation' ? m.value : m.key + ' = ' + m.value)
         line = facts.length ? 'I remember ' + facts.join(' · ') : 'My memory book is waiting for its first story.'
         break
       }
       case 'echo': line = clean(payload.text, 500); pose = 'happy'; break
       case 'status':
-        line = state.needs.fullness <= 35 ? phrase('hungry') : state.needs.energy < 40 ? 'A little sleepy. Is it nap o’clock?' : 'Warm paws, good company. I’m doing pretty well.'
+        line = 'I feel ' + state.feelings.label.toLowerCase() + '. ' + state.feelings.reason
         break
       case 'help':
         line = 'Try “feed”, “my favorite snack is toast”, “what’s my favorite snack?”, or “remind me in 10 seconds to stretch”.'
         break
     }
+    updateFeelings(state, now(), type)
+    observeCare(state, type, payload, remember)
     return habit(type, payload) || (line ? say(line, pose, type) : null)
   }
   return {
